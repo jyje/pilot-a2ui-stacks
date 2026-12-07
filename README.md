@@ -16,11 +16,19 @@ A Python fixture API returns A2UI 1.0 messages. The official `@a2ui/web_core` me
 
 In one terminal: `cd src && uv sync && uv run python server.py`.
 
-In another: `cd web && npm ci && npm run dev`, then open the URL printed by Vite.
+In another: `cd web && pnpm install --frozen-lockfile && pnpm dev`, then open the URL printed by Vite.
+
+Click **Generate with an LLM** to populate the same A2UI surface with model-generated text. Copy `.env.sample` to `.env` and choose `LLM_PROVIDER=openai` or `nim`. For ChatGPT, sign in from `src/` with `uv run python -m pilot_kit.chatgpt_login`. This uses experimental, unofficial LangChain OAuth. For hosted NIM, set `NVIDIA_API_KEY` locally. Use `LLM_MODEL` to override the provider default.
+
+Click **Generate again** inside the preview to send an A2UI action and update the current surface.
+
+Open **Travel data** for the AI SDK chat example. Select a country and snapshot date to view up to seven daily weather and currency records, or submit a natural-language lookup through the configured model. The data is synthetic.
+
+In **여행 채팅**, ask for an itinerary, weather, malls, a map, exchange rates, or a fuel estimate. The model selects the cities and sections, then the chat renders the resulting A2UI surface inline. [Components and data sources](docs/02-travel-components-ko.md)
 
 ## Verify
 
-`cd src && uv run ruff check . && uv run ruff format --check . && uv run ty check . && uv run pytest` and `cd web && npx playwright install chromium && npm test && npm run build`.
+`cd src && uv run ruff check . && uv run ruff format --check . && uv run ty check . && uv run pytest` and `cd web && pnpm exec playwright install chromium && pnpm test && pnpm build`.
 
 ## References
 
