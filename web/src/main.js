@@ -3,49 +3,133 @@ import { MessageProcessor } from '@a2ui/web_core';
 import { basicCatalog } from '@a2ui/web_core/catalogs/basic/v1';
 import './style.css';
 
-const app = document.querySelector('#app');
-app.innerHTML = `
-  <header class="top"><a class="brand" href="/" aria-label="A2UI Studio home"><span class="brand-mark">a</span><span>A2UI <b>Studio</b></span></a><span class="badge">LOCAL DEMO <i></i></span></header>
-  <main class="layout">
-    <section class="intro"><p class="eyebrow"><span></span> AGENT TO USER INTERFACE</p><h1>Interfaces that<br><em>take shape.</em></h1><p class="lede">Explore how a structured message becomes an interface. Choose a scene to see the result, then inspect what arrived.</p>
-      <div class="scenes" role="group" aria-label="Choose a scene"><p class="label">CHOOSE A SCENE</p><button type="button" data-scene="welcome" class="scene selected" aria-pressed="true"><span class="scene-icon">✳</span><span><strong>Welcome message</strong><small>A first interaction</small></span><span class="arrow">↗</span></button><button type="button" data-scene="status" class="scene" aria-pressed="false"><span class="scene-icon alt">◉</span><span><strong>Project status</strong><small>A new data model</small></span><span class="arrow">↗</span></button></div>
-      <div class="footnote"><span>↳</span><p><b>What you are seeing</b><br>Example data is served locally. No model or API key is needed.</p></div>
+document.querySelector('#app').innerHTML = `
+  <header class="top">
+    <a class="brand" href="/"><span aria-hidden="true">a</span>A2UI Studio</a>
+    <div class="top-actions"><a href="/travel.html">여행 채팅</a><button id="reset" type="button" hidden>New chat</button></div>
+  </header>
+  <main class="chat">
+    <section class="intro" id="intro">
+      <h1>A2UI chat</h1>
+      <p>Choose a request to see the interface returned by the local server.</p>
     </section>
-    <section class="workspace" aria-label="A2UI preview"><div class="workspace-head"><div><p class="label">LIVE PREVIEW</p><h2>A surface, in motion</h2></div><span class="live" id="connection"><i></i> CONNECTING</span></div><div class="preview"><div class="preview-top"><span class="dots"><i></i><i></i><i></i></span><span>Preview / <span id="scene-name">Welcome message</span></span><span class="preview-mode">● &nbsp;Interactive</span></div><div class="canvas"><div class="surface-intro"><div class="symbol">✳</div><span>AN INTERFACE FOR YOU</span></div><div id="surface" aria-live="polite">Loading example…</div></div><div class="preview-bottom"><span>✦ &nbsp; Powered by structured messages</span><span>A2UI 1.0</span></div></div><details class="wire"><summary><span><b>View the message</b><small>Inspect the JSON behind this interface</small></span><span class="plus">+</span></summary><pre id="wire-content"></pre></details><p id="status" class="status" role="status"></p></section>
-  </main><footer><span>A2UI STUDIO <span> / </span> AN INTERACTIVE PILOT</span><span>Built to explore, not to guess. &nbsp; ✳</span></footer>`;
+    <section id="conversation" aria-label="Conversation"></section>
+  </main>
+  <nav class="composer" aria-label="Available requests">
+    <div class="composer-inner">
+      <button type="button" data-scene="welcome">Welcome message</button>
+      <button type="button" data-scene="status">Project status</button>
+      <button type="button" data-scene="budget">Budget dashboard</button>
+      <button type="button" data-scene="generated" class="primary">Generate with an LLM <span aria-hidden="true">↗</span></button>
+    </div>
+  </nav>`;
 
-const target = document.querySelector('#surface');
-const status = document.querySelector('#status');
-let requestId = 0;
-async function showScenario(name) {
-  const current = ++requestId;
-  status.textContent = '';
+const chat = document.querySelector('.chat');
+const conversation = document.querySelector('#conversation');
+const intro = document.querySelector('#intro');
+const reset = document.querySelector('#reset');
+const requests = document.querySelectorAll('[data-scene]');
+
+async function readMessages(url, body) {
+  const response = await fetch(url, body === undefined ? undefined : {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-A2UI-Generate': '1' },
+    body: body === null ? undefined : JSON.stringify(body),
+  });
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw new Error(error.error || `Server returned ${response.status}`);
+  }
+  return response.json();
+}
+
+async function addTurn(name, label) {
+  intro.hidden = true;
+  reset.hidden = false;
+  const turn = document.createElement('article');
+  turn.className = 'turn';
+  turn.innerHTML = `
+    <div class="request"><span class="speaker">You</span><p></p></div>
+    <div class="reply">
+      <span class="speaker">A2UI Studio</span>
+      <div class="surface"></div>
+      <p class="status" role="status">Loading…</p>
+      <details class="wire" hidden><summary>View the message</summary><pre></pre></details>
+    </div>`;
+  turn.querySelector('.request p').textContent = label;
+  conversation.append(turn);
+  chat.scrollTop = chat.scrollHeight;
+
+  const status = turn.querySelector('.status');
+  const wire = turn.querySelector('.wire');
+  const payload = wire.querySelector('pre');
+  const showPayload = (messages) => {
+    payload.textContent = JSON.stringify(messages, null, 2);
+    wire.hidden = false;
+  };
+  let actionPending = false;
+  let budget;
+  async function sendAction(action) {
+    if (!action.action || actionPending || !turn.isConnected) return;
+    actionPending = true;
+    status.textContent = budget ? 'Updating budget…' : 'Generating new text…';
+    try {
+      const messages = await readMessages('/api/actions', action);
+      if (!turn.isConnected) return;
+      if (budget) budget.update(messages);
+      else await processor.processMessages(messages);
+      showPayload(messages);
+      status.textContent = budget ? 'Dashboard updated.' : 'Welcome message updated.';
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      actionPending = false;
+    }
+  }
+  const processor = new MessageProcessor([basicCatalog], undefined, {
+    unifiedOutbound: true,
+    outboundListener: sendAction,
+  });
+  turn.dispose = () => {
+    budget?.dispose();
+    processor.dispose();
+  };
+  processor.onSurfaceCreated((surface) => {
+    const element = document.createElement('a2ui-surface');
+    element.surface = surface;
+    turn.querySelector('.surface').replaceChildren(element);
+  });
+
   try {
-    const response = await fetch(`/api/scenarios/${encodeURIComponent(name)}`);
-    if (!response.ok) throw new Error(`Server returned ${response.status}`);
-    const messages = await response.json();
-    if (current !== requestId) return;
-    const processor = new MessageProcessor([basicCatalog]);
-    processor.onSurfaceCreated((surface) => {
-      const element = document.createElement('a2ui-surface');
-      element.surface = surface;
-      target.replaceChildren(element);
-    });
-    await processor.processMessages(messages);
-    document.querySelector('#connection').innerHTML = '<i></i> READY';
-    document.querySelector('#wire-content').textContent = JSON.stringify(messages, null, 2);
-    document.querySelector('#scene-name').textContent = name === 'welcome' ? 'Welcome message' : 'Project status';
-    document.querySelectorAll('.scene').forEach((button) => {
-      const selected = button.dataset.scene === name;
-      button.classList.toggle('selected', selected);
-      button.setAttribute('aria-pressed', String(selected));
-    });
+    const messages = name === 'generated'
+      ? await readMessages('/api/generate', null)
+      : await readMessages(`/api/scenarios/${encodeURIComponent(name)}`);
+    if (!turn.isConnected) return;
+    const follow = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 24;
+    if (name === 'budget') {
+      const { mountBudget } = await import('./budget-renderer.js');
+      if (!turn.isConnected) return;
+      budget = mountBudget(turn.querySelector('.surface'), messages, sendAction);
+    } else {
+      await processor.processMessages(messages);
+    }
+    showPayload(messages);
+    status.textContent = '';
+    if (follow) chat.scrollTop = chat.scrollHeight;
   } catch (error) {
-    if (current !== requestId) return;
-    document.querySelector('#connection').textContent = 'UNAVAILABLE';
-    target.textContent = 'The example could not be loaded.';
-    status.textContent = `Start the local API and try again. ${error.message}`;
+    status.textContent = name === 'generated'
+      ? error.message
+      : `The example could not be loaded. Start the local API and try again. ${error.message}`;
   }
 }
-document.querySelectorAll('.scene').forEach((button) => button.addEventListener('click', () => showScenario(button.dataset.scene)));
-showScenario('welcome');
+
+requests.forEach((button) => button.addEventListener('click', () => {
+  addTurn(button.dataset.scene, button.firstChild.textContent.trim());
+}));
+reset.addEventListener('click', () => {
+  for (const turn of conversation.children) turn.dispose();
+  conversation.replaceChildren();
+  intro.hidden = false;
+  reset.hidden = true;
+  requests[0].focus();
+});
