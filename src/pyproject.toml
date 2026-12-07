@@ -1,5 +1,5 @@
 [project]
-name = "pilot-a2ui"
+name = "pilot-a2ui-stacks"
 version = "0.1.0"
 description = "A2UI protocol fixture API and browser renderer pilot"
 requires-python = ">=3.15, <3.16"

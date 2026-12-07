@@ -1,6 +1,6 @@
 <div align="center">
 
-# jyje/pilot-a2ui
+# jyje/pilot-a2ui-stacks
 
 🧪 A small, reproducible pilot for agent-generated interfaces.
 

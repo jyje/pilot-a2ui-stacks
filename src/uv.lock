@@ -30,7 +30,7 @@ wheels = [
 ]
 
 [[package]]
-name = "pilot-a2ui"
+name = "pilot-a2ui-stacks"
 version = "0.1.0"
 source = { virtual = "." }
 

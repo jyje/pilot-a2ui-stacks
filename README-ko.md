@@ -1,6 +1,6 @@
 <div align="center">
 
-# jyje/pilot-a2ui
+# jyje/pilot-a2ui-stacks
 
 🧪 에이전트가 생성하는 인터페이스를 재현 가능하게 살펴보는 파일럿
 
