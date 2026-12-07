@@ -5,4 +5,4 @@
 - [x] Verify Python checks, browser rendering, and desktop/mobile screenshots.
 - [ ] Add real agent and action round-trip as a later case.
 - [x] Clone and connect the existing `jyje/pilot-a2ui-stacks` repository.
-- [ ] Push the initial implementation to the remote.
+- [x] Push the initial implementation to the remote.
