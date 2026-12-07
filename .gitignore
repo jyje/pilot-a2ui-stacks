@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.sample
+.venv/
+__pycache__/
+.pytest_cache/
+node_modules/
+web/dist/
+temp/
+.DS_Store
+web/test-results/
+web/playwright-report/

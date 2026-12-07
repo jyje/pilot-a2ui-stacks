@@ -1,0 +1,13 @@
+[project]
+name = "pilot-a2ui"
+version = "0.1.0"
+description = "A2UI protocol fixture API and browser renderer pilot"
+requires-python = ">=3.15, <3.16"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+    "ty>=0.0.115",
+]
