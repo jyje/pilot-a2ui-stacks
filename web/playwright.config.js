@@ -9,6 +9,6 @@ export default defineConfig({
   ],
   webServer: [
     { command: 'cd ../src && uv run python server.py', url: 'http://127.0.0.1:8008/api/scenarios/welcome', reuseExistingServer: true },
-    { command: 'npm run dev -- --port 5183', url: 'http://127.0.0.1:5183', reuseExistingServer: true },
+    { command: 'pnpm dev -- --port 5183', url: 'http://127.0.0.1:5183', reuseExistingServer: true },
   ],
 });

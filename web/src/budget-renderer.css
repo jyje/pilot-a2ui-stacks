@@ -1,0 +1,14 @@
+@layer theme, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@source "../node_modules/@json-render/shadcn/dist";
+
+@theme inline {
+  --color-card: #faffff;
+  --color-card-foreground: #182634;
+  --color-border: #cad8e0;
+  --color-muted-foreground: #516372;
+  --color-secondary: #d5e8ef;
+  --color-secondary-foreground: #182634;
+  --color-ring: #07566b;
+}
